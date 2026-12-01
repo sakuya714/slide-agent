@@ -1192,7 +1192,7 @@ function shortcutsDialog() {
     ['資料の一覧（ホーム）', '⌘O'], ['このショートカット一覧', '⌘/'],
     ['発表'],
     ['このスライドから ・ 最初から', '⌘Enter ・ ⇧⌘Enter'], ['次 ・ 前', '→ Space ・ ←'],
-    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['黒い画面', 'B'], ['終わる', 'Esc'],
+    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['全画面', 'F'], ['黒い画面', 'B'], ['終わる', 'Esc'],
   ];
   openDialog({
     title: 'ショートカット',
@@ -1412,15 +1412,14 @@ async function startPresent(from = S.cur) {
   box.hidden = false;
   box.classList.toggle('presenter', P.presenter);
   box.classList.remove('black');
-  // 全画面はクリック直後でないと許されないので、読み込みより先に頼む
-  const fs = box.requestFullscreen().catch(() => { /* 全画面にできなくても続ける */ });
-  await Promise.all([loadPresentFrame($('#pCur'), html), loadPresentFrame($('#pNext'), html), fs]);
+  // 全画面にはしない（会議では共有用の窓を映すので、手元はブラウザの窓のまま）。全画面にしたいときは F
+  await Promise.all([loadPresentFrame($('#pCur'), html), loadPresentFrame($('#pNext'), html)]);
   pGo(from);
   clearInterval(P.timer);
   P.timer = setInterval(pTick, 500); pTick();
   pHint(P_HINT);
 }
-// 発表中のお知らせ。全画面では発表の画面の中しか見えないので、トーストではなく下のヒントに出す
+// 発表中のお知らせ。発表の画面が上にかぶさっていて、全画面ではその中しか見えないので、トーストではなく下のヒントに出す
 const P_HINT = $('#pHint').textContent;
 function pHint(text, ms = 3500) {
   const hint = $('#pHint');
@@ -1485,11 +1484,16 @@ function presentKey(e) {
     P.presenter = !P.presenter; store.set('kit.presenter', P.presenter);
     $('#present').classList.toggle('presenter', P.presenter);
     requestAnimationFrame(pFit);
-  } else if (k.toLowerCase() === 'w') { if (!e.metaKey && !e.ctrlKey && !e.altKey) audOpen(); } // ⌘W（タブを閉じる）では開かない
+  } else if (k.toLowerCase() === 'f') { if (!e.metaKey && !e.ctrlKey && !e.altKey) pFull(); }
+  else if (k.toLowerCase() === 'w') { if (!e.metaKey && !e.ctrlKey && !e.altKey) audOpen(); } // ⌘W（タブを閉じる）では開かない
   else if (k.toLowerCase() === 'b' || k === '.') { $('#present').classList.toggle('black'); audSync(); }
 }
 $('#pMain').addEventListener('click', () => pGo(P.i + 1));
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && P.on && !audAlive()) stopPresent(); });
+// 全画面は F で切り替える。全画面を Esc で抜けても、発表は続く（もう一度 Esc で終わる）
+function pFull() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else $('#present').requestFullscreen().catch(() => pHint('全画面にできなかった'));
+}
 
 // ---------- 共有用の窓 ----------
 // 発表中に W で、スライドだけを映す別の窓を開く。会議ではこの窓だけを共有し、手元の画面は発表者表示（ノート・次のスライド・時間）にする。
@@ -1521,7 +1525,7 @@ function audOpen() {
   w.addEventListener('pagehide', () => { if (P.aw === w) P.aw = null; });
   f.onload = () => { fit(); audSync(); };
   f.srcdoc = presentHTML();
-  // 手元は発表者表示にし、全画面をやめる（共有する窓を隠さないため）。この切り替えは覚えない（次に全画面で発表するとき、ノートが勝手に出ないように）
+  // 手元は発表者表示にし、全画面ならやめる（共有する窓を隠さないため）。この切り替えは覚えない（次に発表するとき、ノートが勝手に出ないように）
   P.presenter = true;
   $('#present').classList.add('presenter');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
