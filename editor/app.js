@@ -1467,7 +1467,7 @@ function pFitBox(box, iframe, w, h) {
 function pFit() {
   if (!P.on) return;
   const main = $('#pMain');
-  pFitBox($('#pCurBox'), $('#pCur'), main.clientWidth - (P.presenter ? 56 : 0), main.clientHeight - (P.presenter ? 48 : 0));
+  pFitBox($('#pCurBox'), $('#pCur'), main.clientWidth - (P.presenter ? 56 : 0), main.clientHeight - (P.presenter ? 40 : 0));
   pFitBox($('#pNextBox'), $('#pNext'), 240, 135);
 }
 new ResizeObserver(pFit).observe($('#pMain'));
@@ -1495,7 +1495,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 function audAlive() { return !!(P.aw && !P.aw.closed); }
 function audOpen() {
   if (audAlive()) { P.aw.focus(); return; }
-  const w = window.open('', 'slideAudience', 'popup=yes,width=1280,height=760');
+  const w = window.open('', 'slideAudience', 'popup=yes,width=1280,height=720');
   if (!w) { pHint('共有用の窓を開けなかった（ブラウザがポップアップを止めている）', 6000); return; }
   P.aw = w;
   const d = w.document;

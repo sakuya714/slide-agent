@@ -286,9 +286,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 /* ---- 発表 ---- */
 #present { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; grid-template-columns: 1fr; cursor: none; }
 /* 発表者表示：ノートはスライドの上に横長に出す（画面の上のカメラに近く、読んでいても目線が相手から外れにくい） */
-#present.presenter { grid-template-columns: 1fr; grid-template-rows: minmax(140px, 30vh) 1fr; background: #111; cursor: default; }
+#present.presenter { grid-template-columns: 1fr; grid-template-rows: minmax(212px, 30vh) 1fr; background: #111; cursor: default; }
 .p-main { position: relative; display: grid; place-items: center; overflow: hidden; }
-#present.presenter .p-main { grid-row: 2; padding: 20px 28px 28px; }
+#present.presenter .p-main { grid-row: 2; padding: 20px 28px; border-top: 1px solid #2a2a2a; margin-top: 12px; }
 .p-box { position: relative; overflow: hidden; background: #000; }
 .p-box iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .p-side { display: none; }
@@ -297,7 +297,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .p-end { position: absolute; inset: 0; display: grid; place-items: center; color: #777; }
 .p-meta { grid-column: 1; grid-row: 2; align-self: start; display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; font-size: 14px; }
 #pTimer { font-size: 22px; font-weight: 600; color: #fff; }
-.p-notes { grid-column: 2; grid-row: 1 / span 2; min-height: 0; overflow: auto; font-size: 20px; line-height: 1.7; white-space: pre-wrap; color: #eee; border-bottom: 1px solid #2a2a2a; padding-bottom: 8px; }
+.p-notes { grid-column: 2; grid-row: 1 / span 2; min-height: 0; overflow: auto; font-size: 20px; line-height: 1.7; white-space: pre-wrap; color: #eee; padding-bottom: 32px; -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
 .p-notes:empty::before { content: "（ノートなし）"; color: #666; }
 .p-black { position: absolute; inset: 0; background: #000; display: none; z-index: 2; }
 #present.black .p-black { display: block; }
