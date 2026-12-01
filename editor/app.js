@@ -1192,7 +1192,7 @@ function shortcutsDialog() {
     ['資料の一覧（ホーム）', '⌘O'], ['このショートカット一覧', '⌘/'],
     ['発表'],
     ['このスライドから ・ 最初から', '⌘Enter ・ ⇧⌘Enter'], ['次 ・ 前', '→ Space ・ ←'],
-    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['黒い画面', 'B'], ['終わる', 'Esc'],
+    ['発表者表示（ノート・枚数・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['黒い画面', 'B'], ['終わる', 'Esc'],
   ];
   openDialog({
     title: 'ショートカット',
@@ -1414,7 +1414,7 @@ async function startPresent(from = S.cur) {
   box.classList.remove('black');
   // 全画面はクリック直後でないと許されないので、読み込みより先に頼む
   const fs = box.requestFullscreen().catch(() => { /* 全画面にできなくても続ける */ });
-  await Promise.all([loadPresentFrame($('#pCur'), html), loadPresentFrame($('#pNext'), html), fs]);
+  await Promise.all([loadPresentFrame($('#pCur'), html), fs]);
   pGo(from);
   clearInterval(P.timer);
   P.timer = setInterval(pTick, 500); pTick();
@@ -1433,7 +1433,7 @@ function stopPresent() {
   clearInterval(P.timer);
   audClose();
   $('#present').hidden = true;
-  $('#pCur').removeAttribute('srcdoc'); $('#pNext').removeAttribute('srcdoc');
+  $('#pCur').removeAttribute('srcdoc');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   showSlide(P.i);
 }
@@ -1445,8 +1445,6 @@ function pGo(i) {
   P.i = Math.max(0, Math.min(i, P.total - 1));
   $('#present').classList.remove('black');
   pShow($('#pCur'), P.i);
-  pShow($('#pNext'), P.i + 1);
-  $('#pEnd').hidden = P.i + 1 < P.total;
   $('#pCount').textContent = `${P.i + 1} / ${P.total}`;
   $('#pNotes').textContent = slides()[P.i]?.querySelector('aside.notes')?.textContent.trim() ?? '';
   $('#pNotes').scrollTop = 0;
@@ -1468,7 +1466,8 @@ function pFit() {
   if (!P.on) return;
   const main = $('#pMain');
   pFitBox($('#pCurBox'), $('#pCur'), main.clientWidth - (P.presenter ? 56 : 0), main.clientHeight - (P.presenter ? 40 : 0));
-  pFitBox($('#pNextBox'), $('#pNext'), 240, 135);
+  // 上のノートの段を、スライドと同じ幅・同じ左右の位置にそろえる
+  $('#present').style.setProperty('--pw', $('#pCurBox').style.width);
 }
 new ResizeObserver(pFit).observe($('#pMain'));
 function presentKey(e) {
@@ -1490,7 +1489,7 @@ $('#pMain').addEventListener('click', () => pGo(P.i + 1));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && P.on && !audAlive()) stopPresent(); });
 
 // ---------- 共有用の窓 ----------
-// 発表中に W で、スライドだけを映す別の窓を開く。会議ではこの窓だけを共有し、手元の画面は発表者表示（ノート・次のスライド・時間）にする。
+// 発表中に W で、スライドだけを映す別の窓を開く。会議ではこの窓だけを共有し、手元の画面は発表者表示（ノート・枚数・時間）にする。
 // 窓は同じオリジンの空のページなので、ここから直接中身を書き、キー操作もこちらに回す。
 function audAlive() { return !!(P.aw && !P.aw.closed); }
 function audOpen() {
