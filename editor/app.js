@@ -1449,6 +1449,7 @@ function pGo(i) {
   $('#pEnd').hidden = P.i + 1 < P.total;
   $('#pCount').textContent = `${P.i + 1} / ${P.total}`;
   $('#pNotes').textContent = slides()[P.i]?.querySelector('aside.notes')?.textContent.trim() ?? '';
+  $('#pNotes').scrollTop = 0;
   pFit();
   audSync();
 }
@@ -1466,9 +1467,8 @@ function pFitBox(box, iframe, w, h) {
 function pFit() {
   if (!P.on) return;
   const main = $('#pMain');
-  const pad = P.presenter ? 56 : 0;
-  pFitBox($('#pCurBox'), $('#pCur'), main.clientWidth - pad, main.clientHeight - pad);
-  pFitBox($('#pNextBox'), $('#pNext'), 332, 186.75);
+  pFitBox($('#pCurBox'), $('#pCur'), main.clientWidth - (P.presenter ? 56 : 0), main.clientHeight - (P.presenter ? 48 : 0));
+  pFitBox($('#pNextBox'), $('#pNext'), 240, 135);
 }
 new ResizeObserver(pFit).observe($('#pMain'));
 function presentKey(e) {
