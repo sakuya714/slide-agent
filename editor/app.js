@@ -1418,8 +1418,14 @@ async function startPresent(from = S.cur) {
   pGo(from);
   clearInterval(P.timer);
   P.timer = setInterval(pTick, 500); pTick();
+  pHint(P_HINT);
+}
+// 発表中のお知らせ。全画面では発表の画面の中しか見えないので、トーストではなく下のヒントに出す
+const P_HINT = $('#pHint').textContent;
+function pHint(text, ms = 3500) {
   const hint = $('#pHint');
-  hint.classList.remove('gone'); clearTimeout(P.hintTimer); P.hintTimer = setTimeout(() => hint.classList.add('gone'), 3500);
+  hint.textContent = text;
+  hint.classList.remove('gone'); clearTimeout(P.hintTimer); P.hintTimer = setTimeout(() => hint.classList.add('gone'), ms);
 }
 function stopPresent() {
   if (!P.on) return;
@@ -1477,7 +1483,7 @@ function presentKey(e) {
     P.presenter = !P.presenter; store.set('kit.presenter', P.presenter);
     $('#present').classList.toggle('presenter', P.presenter);
     requestAnimationFrame(pFit);
-  } else if (k.toLowerCase() === 'w') audOpen();
+  } else if (k.toLowerCase() === 'w') { if (!e.metaKey && !e.ctrlKey && !e.altKey) audOpen(); } // ⌘W（タブを閉じる）では開かない
   else if (k.toLowerCase() === 'b' || k === '.') { $('#present').classList.toggle('black'); audSync(); }
 }
 $('#pMain').addEventListener('click', () => pGo(P.i + 1));
@@ -1490,7 +1496,7 @@ function audAlive() { return !!(P.aw && !P.aw.closed); }
 function audOpen() {
   if (audAlive()) { P.aw.focus(); return; }
   const w = window.open('', 'slideAudience', 'popup=yes,width=1280,height=760');
-  if (!w) { toast('窓を開けなかった（ブラウザがポップアップを止めている）', { ms: 5000 }); return; }
+  if (!w) { pHint('共有用の窓を開けなかった（ブラウザがポップアップを止めている）', 6000); return; }
   P.aw = w;
   const d = w.document;
   d.open();
@@ -1511,10 +1517,10 @@ function audOpen() {
   w.addEventListener('resize', fit); fit();
   w.addEventListener('keydown', (e) => { if (P.on) presentKey(e); });
   w.addEventListener('pagehide', () => { if (P.aw === w) P.aw = null; });
-  f.onload = audSync;
+  f.onload = () => { fit(); audSync(); };
   f.srcdoc = presentHTML();
-  // 手元は発表者表示にし、全画面をやめる（共有する窓を隠さないため）
-  P.presenter = true; store.set('kit.presenter', true);
+  // 手元は発表者表示にし、全画面をやめる（共有する窓を隠さないため）。この切り替えは覚えない（次に全画面で発表するとき、ノートが勝手に出ないように）
+  P.presenter = true;
   $('#present').classList.add('presenter');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   requestAnimationFrame(pFit);
