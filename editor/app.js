@@ -1192,7 +1192,7 @@ function shortcutsDialog() {
     ['資料の一覧（ホーム）', '⌘O'], ['このショートカット一覧', '⌘/'],
     ['発表'],
     ['このスライドから ・ 最初から', '⌘Enter ・ ⇧⌘Enter'], ['次 ・ 前', '→ Space ・ ←'],
-    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['黒い画面', 'B'], ['終わる', 'Esc'],
+    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['黒い画面', 'B'], ['終わる', 'Esc'],
   ];
   openDialog({
     title: 'ショートカット',
@@ -1394,7 +1394,7 @@ async function exportNative(kind, name) {
 }
 
 // ---------- 発表 ----------
-const P = { on: false, i: 0, total: 0, presenter: false, t0: 0, timer: null, hintTimer: null };
+const P = { on: false, i: 0, total: 0, presenter: false, t0: 0, timer: null, hintTimer: null, aw: null };
 function presentHTML() {
   return serialize().replace(/<head([^>]*)>/i, (m) => `${m}<base href="/deck/${enc(S.path)}/"><style>${PRESENT_CSS}</style>`);
 }
@@ -1425,6 +1425,7 @@ function stopPresent() {
   if (!P.on) return;
   P.on = false;
   clearInterval(P.timer);
+  audClose();
   $('#present').hidden = true;
   $('#pCur').removeAttribute('srcdoc'); $('#pNext').removeAttribute('srcdoc');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1443,6 +1444,7 @@ function pGo(i) {
   $('#pCount').textContent = `${P.i + 1} / ${P.total}`;
   $('#pNotes').textContent = slides()[P.i]?.querySelector('aside.notes')?.textContent.trim() ?? '';
   pFit();
+  audSync();
 }
 function pTick() {
   const s = Math.floor((Date.now() - P.t0) / 1000);
@@ -1475,10 +1477,58 @@ function presentKey(e) {
     P.presenter = !P.presenter; store.set('kit.presenter', P.presenter);
     $('#present').classList.toggle('presenter', P.presenter);
     requestAnimationFrame(pFit);
-  } else if (k.toLowerCase() === 'b' || k === '.') $('#present').classList.toggle('black');
+  } else if (k.toLowerCase() === 'w') audOpen();
+  else if (k.toLowerCase() === 'b' || k === '.') { $('#present').classList.toggle('black'); audSync(); }
 }
 $('#pMain').addEventListener('click', () => pGo(P.i + 1));
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && P.on) stopPresent(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && P.on && !audAlive()) stopPresent(); });
+
+// ---------- 共有用の窓 ----------
+// 発表中に W で、スライドだけを映す別の窓を開く。会議ではこの窓だけを共有し、手元の画面は発表者表示（ノート・次のスライド・時間）にする。
+// 窓は同じオリジンの空のページなので、ここから直接中身を書き、キー操作もこちらに回す。
+function audAlive() { return !!(P.aw && !P.aw.closed); }
+function audOpen() {
+  if (audAlive()) { P.aw.focus(); return; }
+  const w = window.open('', 'slideAudience', 'popup=yes,width=1280,height=760');
+  if (!w) { toast('窓を開けなかった（ブラウザがポップアップを止めている）', { ms: 5000 }); return; }
+  P.aw = w;
+  const d = w.document;
+  d.open();
+  d.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"><title></title><style>'
+    + 'html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}'
+    + '#box{position:absolute;overflow:hidden;background:#000}'
+    + '#f{position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0;pointer-events:none}'
+    + '#k{position:fixed;inset:0;background:#000;display:none;z-index:2}body.black #k{display:block}'
+    + '</style></head><body><div id="box"><iframe id="f" tabindex="-1"></iframe></div><div id="k"></div></body></html>');
+  d.close();
+  d.title = `共有用｜${S.path.split('/').pop()}`;
+  const f = d.getElementById('f');
+  const fit = () => {
+    const W = w.innerWidth, H = w.innerHeight, k = Math.min(W / 1280, H / 720), box = d.getElementById('box');
+    Object.assign(box.style, { width: `${1280 * k}px`, height: `${720 * k}px`, left: `${(W - 1280 * k) / 2}px`, top: `${(H - 720 * k) / 2}px` });
+    f.style.transform = `scale(${k})`;
+  };
+  w.addEventListener('resize', fit); fit();
+  w.addEventListener('keydown', (e) => { if (P.on) presentKey(e); });
+  w.addEventListener('pagehide', () => { if (P.aw === w) P.aw = null; });
+  f.onload = audSync;
+  f.srcdoc = presentHTML();
+  // 手元は発表者表示にし、全画面をやめる（共有する窓を隠さないため）
+  P.presenter = true; store.set('kit.presenter', true);
+  $('#present').classList.add('presenter');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  requestAnimationFrame(pFit);
+}
+function audSync() {
+  if (!audAlive()) return;
+  const d = P.aw.document, f = d.getElementById('f');
+  if (f?.contentDocument?.querySelector('section.slide')) pShow(f, P.i);
+  d.body.classList.toggle('black', $('#present').classList.contains('black'));
+}
+function audClose() {
+  if (audAlive()) P.aw.close();
+  P.aw = null;
+}
 
 // ---------- ノート ----------
 const commitNotes = debounce(() => commit(), 600);
