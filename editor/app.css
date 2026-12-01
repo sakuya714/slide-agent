@@ -285,19 +285,20 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
 /* ---- 発表 ---- */
 #present { position: fixed; inset: 0; z-index: 100; background: #000; display: grid; grid-template-columns: 1fr; cursor: none; }
-#present.presenter { grid-template-columns: 1fr 360px; background: #111; cursor: default; }
+/* 発表者表示：ノートはスライドの上に横長に出す（画面の上のカメラに近く、読んでいても目線が相手から外れにくい） */
+#present.presenter { grid-template-columns: 1fr; grid-template-rows: minmax(212px, 30vh) 1fr; background: #111; cursor: default; }
 .p-main { position: relative; display: grid; place-items: center; overflow: hidden; }
-#present.presenter .p-main { padding: 28px; }
+#present.presenter .p-main { grid-row: 2; padding: 20px 28px; border-top: 1px solid #2a2a2a; margin-top: 12px; }
 .p-box { position: relative; overflow: hidden; background: #000; }
 .p-box iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; pointer-events: none; }
 .p-side { display: none; }
-#present.presenter .p-side { display: flex; flex-direction: column; gap: 10px; padding: 28px 28px 28px 0; min-height: 0; color: #ddd; }
-.p-label { font-size: 11px; color: #888; letter-spacing: .08em; }
-.p-next { position: relative; width: 332px; height: 186.75px; background: #000; outline: 1px solid #333; }
+#present.presenter .p-side { grid-row: 1; justify-self: center; box-sizing: border-box; width: var(--pw, 100%); display: grid; grid-template-columns: 240px 1fr; grid-template-rows: auto 1fr; gap: 8px 28px; padding: 20px 0 0; min-height: 0; color: #ddd; }
+.p-next { grid-column: 1; grid-row: 1; position: relative; width: 240px; height: 135px; background: #000; outline: 1px solid #333; }
+.p-next::before { content: "次のスライド"; position: absolute; left: 0; top: 0; z-index: 1; background: rgba(0,0,0,.72); color: #ccc; font-size: 11px; line-height: 1; padding: 4px 7px; letter-spacing: .04em; }
 .p-end { position: absolute; inset: 0; display: grid; place-items: center; color: #777; }
-.p-meta { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 15px; padding: 6px 0 10px; border-bottom: 1px solid #2a2a2a; }
+.p-meta { grid-column: 1; grid-row: 2; align-self: start; display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; font-size: 14px; }
 #pTimer { font-size: 22px; font-weight: 600; color: #fff; }
-.p-notes { flex: 1; overflow: auto; font-size: 18px; line-height: 1.7; white-space: pre-wrap; color: #eee; }
+.p-notes { grid-column: 2; grid-row: 1 / span 2; min-height: 0; overflow: auto; font-size: 20px; line-height: 1.7; white-space: pre-wrap; color: #eee; padding-bottom: 32px; -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
 .p-notes:empty::before { content: "（ノートなし）"; color: #666; }
 .p-black { position: absolute; inset: 0; background: #000; display: none; z-index: 2; }
 #present.black .p-black { display: block; }
