@@ -17,7 +17,7 @@ git clone https://github.com/sakuya714/slide-agent.git
 cd slide-agent && ./install.sh
 ```
 
-必要なもの：Mac・Homebrew・Google Chrome（PDF・PPTX の書き出しに使う）。AI に資料を作らせるなら Claude Code。`install.sh` が `private/`・`slide` コマンドを用意し、見本の資料「ようこそ / Slide Agent の紹介」を入れる（`slide` で開くと最初はこれだけある。読み終わったら消してよい）。
+必要なもの：Mac・Homebrew・Google Chrome（PDF・PPTX の書き出しに使う）。AI に資料を作らせるなら Claude Code。`install.sh` が `private/`・`slide` コマンドを用意し、見本の資料「ようこそ / Slide Agent の紹介」を入れる（`slide` で開くと最初はこれだけある。ほかの資料が増えても一覧のいちばん下に出る。読み終わったら消してよい）。
 
 ## 使い方
 
@@ -112,7 +112,7 @@ slide-agent/
 ├── theme/           資料のデザイン（default.css）・テーマ色の初期値（vars.css）・新しい資料のひな形（new.html）
 ├── export/          PDF・PPTX への変換とチェック（Chrome で資料を表示して処理する）
 ├── hooks/           private/ を commit させない見張り
-├── welcome/         最初に入る見本の資料（ようこそ/Slide Agent の紹介）。install.sh が private/deck/ にコピーする
+├── welcome/         最初に入る見本の資料（ようこそ/Slide Agent の紹介）。install.sh が private/deck/ にコピーする。ホームではいつもいちばん下に出る
 ├── install.sh       セットアップ
 └── private/         ← 自分だけ（GitHub に上がらない）
     ├── deck/          作業中の資料。{フォルダ}/{資料名}/deck.html と assets/（画像）。ホームのフォルダの階層になる
@@ -137,6 +137,7 @@ slide-agent/
 
 - **サーバー**：`slide` を打つと、裏で `127.0.0.1:8770` にサーバーが立つ（外からはつながらない）。ログは `~/Library/Logs/slide-agent.log`
 - **編集画面**：資料を画面の中の iframe に読み込み、その HTML を直接いじる。選択中などの目印は保存するときに外すので、deck.html はいつもきれいなまま
+- **ホームの小さい画面**：各資料の deck.html をそのまま iframe で読み、1枚目だけを出す。資料のファイルは毎回サーバーに変わったかを確かめて読む（`Cache-Control: no-cache`）ので、直すと次にホームを開いたときに新しい1枚目になる
 - **外からの変更**：画面が2秒ごとにファイルの更新時刻を確認する。保存しようとしたときにファイルが変わっていたら、上書きせずに確認を出す
 - **画像**：画面に落とした・貼った画像は、サーバーがその資料の `assets/` に保存し、`<img class="photo" src="assets/…">` として入る。`assets/` は最初の画像を足したときにでき、画像の無い資料には無い
 - **発表**：保存前の内容も含めて、今の資料を、編集画面いっぱいにかぶせた iframe に読み込み、1枚ずつ見せる（全画面にはしない。F で全画面）。ファイルは書き換えない。共有用の窓（W）は `window.open` で開いた同じオリジンの空の窓に、同じ資料の iframe を書き込み、編集画面から表示中のスライドと黒い画面を合わせる。窓の中のキー操作も編集画面に回す

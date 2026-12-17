@@ -22,9 +22,11 @@ app = FastAPI(title="slide-agent", docs_url=None, redoc_url=None)
 
 @app.middleware("http")
 async def no_stale_editor(request: Request, call_next):
-    """編集画面の JS・CSS を古いキャッシュのまま使わない（直したあと再読み込みで必ず新しくなる）。"""
+    """編集画面の JS・CSS と資料（deck.html・画像）を古いキャッシュのまま使わない。
+    資料はホームの小さい画面（1枚目）が iframe で読むので、ここを外すと直したあとも古い表紙が出続ける。
+    no-cache は「毎回サーバーに変わったか聞く」で、変わっていなければ 304 が返るだけなので軽い。"""
     res = await call_next(request)
-    if request.url.path.startswith("/editor/"):
+    if request.url.path.startswith(("/editor/", "/deck/")):
         res.headers["Cache-Control"] = "no-cache"
     return res
 EDITOR = decks.ROOT / "editor"
