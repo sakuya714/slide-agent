@@ -417,7 +417,7 @@ function renderHome() {
   }
   // 検索は全部のフォルダから。そうでなければ選んだフォルダ（中のフォルダも含む）
   const list = HOME.filter((d) => (q ? d.path.toLowerCase().includes(q) : !f || d.folder === f || d.folder.startsWith(f + '/')))
-    .sort((a, b) => b.mtime - a.mtime);
+    .sort((a, b) => a.welcome - b.welcome || b.mtime - a.mtime);   // ようこそ（見本）はいつも最後
   const title = q ? [el('span', {}, `「${$('#homeSearch').value.trim()}」の検索結果`)]
     : f ? f.split('/').flatMap((p, i, arr) => [i ? el('span', { class: 'sep' }, '›') : null,
       el('button', { class: 'crumb', onclick: () => { store.set('kit.folder', arr.slice(0, i + 1).join('/')); renderHome(); } }, p)])

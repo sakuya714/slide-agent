@@ -9,6 +9,7 @@ DECKS = PRIVATE / "deck"                                 # 資料の本体（ホ
 THEME = ROOT / "theme"
 DECK_FILE = "deck.html"
 BAK_FILE = ".deck.bak.html"
+WELCOME = "ようこそ"                                    # 見本の資料のフォルダ（install.sh が入れる）。一覧ではいつもいちばん下
 
 
 class DeckError(Exception):
@@ -52,13 +53,14 @@ def tree() -> list[dict]:
             if not c.is_dir() or c.name.startswith(".") or c.name == "assets":
                 continue
             rel = str(c.relative_to(DECKS))
+            welcome = rel.split("/")[0] == WELCOME
             if (c / DECK_FILE).exists():
-                items.append({"type": "deck", "name": c.name, "path": rel,
+                items.append({"type": "deck", "name": c.name, "path": rel, "welcome": welcome,
                               "mtime": (c / DECK_FILE).stat().st_mtime})
             else:
-                items.append({"type": "folder", "name": c.name, "path": rel, "children": walk(c)})
-        # フォルダが先、資料が後
-        return sorted(items, key=lambda x: (x["type"] != "folder", x["name"]))
+                items.append({"type": "folder", "name": c.name, "path": rel, "welcome": welcome, "children": walk(c)})
+        # ようこそはいちばん下。それ以外はフォルダが先、資料が後
+        return sorted(items, key=lambda x: (x["welcome"], x["type"] != "folder", x["name"]))
     DECKS.mkdir(parents=True, exist_ok=True)
     return walk(DECKS)
 
