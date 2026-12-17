@@ -36,12 +36,13 @@ def flat(s: str) -> str:
 
 
 def load_config(deck_dir: Path) -> dict:
-    """private/rules/ の main.md・{フォルダ名}.md・{フォルダ名}-qa.md から ```slide-qa の JSON を集める。
+    """private/rules/ の main.md・{フォルダ名}.md・{フォルダ名}_QA.md から ```slide-qa の JSON を集める。
     リストはつなぎ、そのほかは後のファイルが勝つ。"""
     cfg = {"ng": [], "check": [], "variants": []}
     rules = decks.PRIVATE / "rules"
     top = decks.rel_of(deck_dir).split("/")[0].lower()
-    names = ["main.md", f"{top}.md", f"{top}-qa.md"]
+    names = ["main.md", f"{top}.md", f"{top}_qa.md"]
+    # 名前の大文字・小文字は区別しない（Xer.md も xer.md も読む）
     files = {p.name.lower(): p for p in rules.glob("*.md")} if rules.is_dir() else {}
     for n in names:
         p = files.get(n)

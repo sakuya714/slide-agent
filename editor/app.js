@@ -445,7 +445,7 @@ function renderHomeNav() {
   $('#homeNav').replaceChildren(el('div', { class: 'nav-head' }, 'フォルダ'), ...rows);
 }
 function deckCard(d, where = '') {
-  const f = el('iframe', { loading: 'lazy', tabindex: '-1', 'aria-hidden': 'true', src: `/deck/${enc(d.path)}/deck.html` });
+  const f = el('iframe', { loading: 'lazy', tabindex: '-1', 'aria-hidden': 'true', src: `/deck/${enc(d.path)}/deck.html?v=${d.mtime}` });   // 直すと名前が変わり、前に読んだ古い1枚目を使わない
   f.addEventListener('load', () => {
     try {
       const doc = f.contentDocument;
