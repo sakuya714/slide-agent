@@ -16,6 +16,8 @@ from pptx.util import Emu, Pt
 
 from .render import open_deck, script
 
+VIDEO_MIME = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}
+
 PX = 9525                       # 1px = 9525 EMU（1280px = 16:9 の幅 13.333in）
 SLACK = 0.04                    # PowerPoint の方が改行が早いことがあるので、文字の箱を少し広げる
 ALIGN = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT, "justify": PP_ALIGN.JUSTIFY}
@@ -166,6 +168,17 @@ def add_image(sl, it, deck_dir: Path):
     return True
 
 
+def add_video(sl, it, poster: bytes) -> bool:
+    """動画を PowerPoint の動画として置く。表紙の1枚は poster（その部分の画像）。動画が無ければ False。"""
+    u = urlparse(it["src"])
+    path = Path(unquote(u.path)) if u.scheme == "file" else None
+    if not path or not path.exists():
+        return False
+    sl.shapes.add_movie(str(path), emu(it["x"]), emu(it["y"]), emu(it["w"]), emu(it["h"]),
+                        poster_frame_image=io.BytesIO(poster), mime_type=VIDEO_MIME.get(path.suffix.lower(), "video/mp4"))
+    return True
+
+
 def export(deck_dir: Path, out: Path) -> dict:
     """PPTX を書き出す。戻り値：{"slides": 枚数, "raster": 画像になった部品の数}"""
     prs = Presentation()
@@ -188,6 +201,12 @@ def export(deck_dir: Path, out: Path) -> dict:
                 elif t == "image":
                     if not add_image(sl, it, deck_dir):
                         n_raster += 1
+                elif t == "video":
+                    clip = {"x": it["x"], "y": s["top"] + it["y"], "width": it["w"], "height": it["h"]}
+                    png = page.screenshot(clip=clip, full_page=True)
+                    if not add_video(sl, it, png):
+                        n_raster += 1
+                        sl.shapes.add_picture(io.BytesIO(png), emu(it["x"]), emu(it["y"]), emu(it["w"]), emu(it["h"]))
                 elif t == "raster":
                     n_raster += 1
                     attr = "data-kit-raster-bg" if it["mode"] == "bg" else "data-kit-raster"

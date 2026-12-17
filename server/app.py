@@ -239,7 +239,7 @@ def check(body: dict = Body(...)):
 
 @app.post("/api/asset")
 async def asset(request: Request, path: str, name: str):
-    """画像を資料の assets/ に保存して、deck.html に書く src（assets/xxx.png）を返す。"""
+    """画像・動画を資料の assets/ に保存して、deck.html に書く src（assets/xxx.png）を返す。"""
     data = await request.body()
     try:
         return {"src": decks.save_asset(path, name, data)}

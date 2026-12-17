@@ -21,7 +21,7 @@
   };
   const shown = (cs) => cs.display !== 'none' && cs.visibility !== 'hidden' && px(cs.opacity) > 0.01;
   const INLINE = new Set(['inline', 'contents']);
-  const RASTER_TAGS = new Set(['svg', 'canvas', 'video', 'iframe', 'table', 'object', 'math']);
+  const RASTER_TAGS = new Set(['svg', 'canvas', 'iframe', 'table', 'object', 'math']);
   const PPTX_IMG = /\.(png|jpe?g|gif|bmp|tiff?|webp)(\?|#|$)/i;
 
   let rasterSeq = 0;
@@ -129,6 +129,14 @@
       const tag = el.tagName.toLowerCase();
       if (r.w < 0.5 || r.h < 0.5) {
         if (cs.display !== 'contents') return;
+      }
+
+      // 動画：PowerPoint の動画にする（表紙の1枚は、その部分を画像にしたもの）
+      if (tag === 'video') {
+        const id = String(++rasterSeq);
+        el.setAttribute('data-kit-raster', id);
+        add({ type: 'video', id, ...r, src: el.currentSrc || el.src }, z);
+        return;
       }
 
       // そのまま変換できないもの → その部分を画像にする

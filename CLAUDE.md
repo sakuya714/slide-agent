@@ -104,6 +104,7 @@ AI 向けの情報は全部このファイル。人向けの説明（使い方�
 | `<div class="stat"><span class="label">説明</span><span class="num">120<span class="unit">社</span></span></div>` | 大きい数字（細い明朝）と小さい単位 |
 | `<span class="big-no">01</span>` | 区切りスライドの大きな薄い金の番号 |
 | `<img class="photo">` | 枠いっぱいの写真（角は丸めない） |
+| `<video class="photo" src="assets/xxx.mp4" poster="assets/xxx-poster.jpg" controls playsinline preload="metadata">` | 動画。発表で押すと再生。PDF では poster の1枚、PPTX では PowerPoint の動画になる。poster は必ず付ける（ffmpeg で1場面を JPEG にする） |
 | `<img class="bg">` ＋ `<div class="shade"></div>` | スライド全面の背景写真＋暗くする幕（暗い地と一緒に） |
 | `<div class="spacer"></div>` | 残りの高さを埋める（前後に置くと中身が真ん中に寄る） |
 | `<div class="footer"><span>左</span><span>右</span></div>` | 下の帯（名前・ページ番号） |
@@ -113,7 +114,8 @@ AI 向けの情報は全部このファイル。人向けの説明（使い方�
 | ルール | 理由 |
 |---|---|
 | 文字をスライドの外にはみ出させない（✖） | PDF・PPTX で切れる。多いときは文字を減らすか、スライドを分ける |
-| 画像は実在するファイルを指す（✖） | |
+| 画像・動画は実在するファイルを指す（✖） | |
+| 動画は MP4（H.264）にし、poster を付ける（△） | PowerPoint で再生できる形。poster が無いと PDF・PPTX で最初の場面が出ないことがある |
 | 文字は 14px 以上（△） | 投影・印刷で読めない |
 | 色は `var(--accent)` などテーマ色で書く。`style="color:#c00"` のような直書きをしない（△） | テーマ色の一括変更が効かなくなる |
 | グラデーション・影・回転・SVG・表・角丸の写真は、PPTX でその部分が画像になる（△） | PowerPoint で文字を直せなくなる。直せる必要がある文字には使わない |

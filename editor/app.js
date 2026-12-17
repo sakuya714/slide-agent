@@ -14,9 +14,10 @@ html, body { margin:0 !important; padding:0 !important; gap:0 !important; backgr
 section.slide[data-kit-sel] { outline-offset:-2px; }
 [contenteditable] { outline:2px solid #e2a43b !important; outline-offset:2px; cursor:text !important; }
 a { pointer-events:none; }
+video::-webkit-media-controls { display:none !important; }
 `;
 const THUMB_CSS = `html,body{margin:0!important;padding:0!important;gap:0!important;background:none!important;display:block!important;overflow:hidden!important}.slide{box-shadow:none!important}`;
-const PRESENT_CSS = `${THUMB_CSS}html,body{background:#000!important}.slide:not([data-p]){display:none!important}`;
+const PRESENT_CSS = `${THUMB_CSS}html,body{background:#000!important}.slide:not([data-p]){display:none!important}video::-webkit-media-controls{display:none!important}`;
 const CLIP_TYPE = 'application/x-slide-agent';
 
 // 新しいスライドのレイアウト（PowerPoint の「新しいスライド」にあたる）
@@ -196,7 +197,7 @@ function icon(name, size = 18) {
   return t.content.firstChild;
 }
 
-const NAMES = { h1: '大見出し', h2: '見出し', h3: '小見出し', p: '本文', li: '項目', ul: '箇条書き', ol: '番号付き', img: '画像', div: '箱', span: '文字', em: '強調', strong: '太字', b: '太字', section: 'スライド', svg: '図', table: '表', small: '小さい文字', br: '改行', a: 'リンク', figure: '図', aside: 'ノート' };
+const NAMES = { h1: '大見出し', h2: '見出し', h3: '小見出し', p: '本文', li: '項目', ul: '箇条書き', ol: '番号付き', img: '画像', video: '動画', div: '箱', span: '文字', em: '強調', strong: '太字', b: '太字', section: 'スライド', svg: '図', table: '表', small: '小さい文字', br: '改行', a: 'リンク', figure: '図', aside: 'ノート' };
 const CLASS_NAMES = { eyebrow: '見出しの上の文字', card: 'カード', stat: '数字', num: '数字', unit: '単位', label: '説明', no: '番号', tag: 'タグ', footer: '下の帯', grid: '並び', split: '左右', steps: '手順', next: '矢印', list: '一覧', kv: '項目と中身', 'big-no': '大きな番号', logo: '社名', bar: '縦線つきの文', lead: '見出しの下の1行', photo: '写真', bg: '背景の写真', shade: '写真を暗くする幕', row: '横並び', spacer: '余白' };
 const VAR_LABELS = { ink: '文字', paper: '地', paper2: '箱の地', accent: 'アクセント', 'accent-soft': 'アクセント（薄）', muted: '薄い文字', 'muted-on-dark': '薄い文字（暗い地）', dark: '暗い地', dark2: '暗い地の箱', glow: '表紙の光', line: '線' };
 
@@ -791,13 +792,14 @@ function bindFrame(doc) {
     $('#stage').classList.remove('drop');
     if (!hasFiles(e)) return;
     e.preventDefault();
-    const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
-    if (!f) { toast('画像ファイルだけ置ける'); return; }
+    const f = [...e.dataTransfer.files].find(isMedia);
+    if (!f) { toast('画像・動画のファイルだけ置ける'); return; }
     const t = pick(e.target);
     placeImage(f, t && !isSlide(t) ? t : null);
   });
 }
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+const isMedia = (f) => f.type.startsWith('image/') || f.type.startsWith('video/');
 
 // 選んでいる部品の場所（スライド › カード › 見出し）。押すとその親を選べる
 function crumbs(n) {
@@ -869,7 +871,7 @@ function delEl() {
 }
 function elementMenu(n) {
   return [
-    { label: '文字を直す', hint: 'Enter', disabled: n.matches('img, svg'), run: () => startEdit(n) },
+    { label: '文字を直す', hint: 'Enter', disabled: n.matches('img, svg, video'), run: () => startEdit(n) },
     { label: '複製', hint: '⌘D', run: dupEl },
     { label: 'コピー', hint: '⌘C', run: () => copyNodes([n]) },
     { label: '切り取り', hint: '⌘X', run: () => { copyNodes([n]); delEl(); } },
@@ -878,6 +880,7 @@ function elementMenu(n) {
     { label: '後ろへ', hint: '⌥↓', disabled: !n.nextElementSibling || n.nextElementSibling.matches('aside.notes'), run: () => moveEl(1) },
     '-',
     ...(n.matches('img') ? [{ label: '画像を差し替え…', run: () => pickImage(n) }] : []),
+    ...(n.matches('video') ? [{ label: '動画を差し替え…', run: () => pickImage(n) }] : []),
     { label: 'HTML を編集…', run: () => editHTML(n) },
     '-',
     { label: '削除', hint: '⌫', run: delEl },
@@ -915,7 +918,7 @@ function onCut(e) {
 }
 function onPaste(e) {
   if (typing() || !S.doc) return;
-  const img = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+  const img = [...(e.clipboardData?.files || [])].find(isMedia);
   if (img) { e.preventDefault(); placeImage(img, S.sel && !isSlide(S.sel) ? S.sel : null); return; }
   const txt = e.clipboardData?.getData('text/plain') || '';
   const html = e.clipboardData?.getData(CLIP_TYPE) || (CLIP && txt === CLIP ? CLIP : '');
@@ -957,10 +960,11 @@ async function uploadImage(file) {
   if (!r.ok) throw new Error(d.detail || r.status);
   return d.src;
 }
-// near が画像なら差し替え、それ以外の部品ならその後ろに足す
+// near が画像なら差し替え、それ以外の部品ならその後ろに足す。動画なら placeVideo
 async function placeImage(file, near = null) {
   if (!S.path) return;
   if (S.editing) endEdit();
+  if (file.type.startsWith('video/')) { placeVideo(file, near); return; }
   try {
     toast('画像を取り込み中…');
     const src = await uploadImage(file);
@@ -974,6 +978,87 @@ async function placeImage(file, near = null) {
     }
     toast(`画像を置いた（${src}）`);
   } catch (e) { toast('画像を置けない：' + e.message); }
+}
+
+// ---------- 動画 ----------
+// 動画は <video> で入れる。poster（表紙の1枚）は、PDF・PPTX・小さい画面に出る。取り込むときに動画の最初の場面から作る。
+// 発表では、動画を押すと再生・一時停止（P でも同じ）。スライドを移ると止まる。
+const assetURL = (src) => `/deck/${enc(S.path)}/${src}`;
+function frameOf(url, at) {
+  return new Promise((res, rej) => {
+    const v = document.createElement('video');
+    v.muted = true; v.preload = 'auto'; v.src = url;
+    v.onerror = () => rej(new Error('動画を読めない（MP4 の H.264 なら確実）'));
+    v.onloadedmetadata = () => { v.currentTime = Math.min(at, Math.max(0, (v.duration || 0) - 0.05)); };
+    v.onseeked = () => {
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext('2d').drawImage(v, 0, 0);
+      c.toBlob((b) => (b ? res(b) : rej(new Error('表紙を作れない'))), 'image/jpeg', 0.9);
+    };
+  });
+}
+async function makePoster(src, at = 0.1) {
+  const blob = await frameOf(assetURL(src), at);
+  const name = `${src.split('/').pop().replace(/\.[^.]+$/, '')}-poster.jpg`;
+  return uploadImage(new File([blob], name, { type: 'image/jpeg' }));
+}
+async function placeVideo(file, near = null) {
+  try {
+    toast('動画を取り込み中…（大きいと時間がかかる）');
+    const src = await uploadImage(file);
+    const poster = await makePoster(src);
+    if (near && near.matches('video')) {
+      near.setAttribute('src', src); near.setAttribute('poster', poster);
+      commit();
+      select(near);
+    } else {
+      const [v] = fromHTML(`<video class="photo" src="${src}" poster="${poster}" controls playsinline preload="metadata" style="flex: 1; min-height: 0; object-fit: contain;"></video>`);
+      insertEls([v], near);
+    }
+    toast(`動画を置いた（${src}）`);
+  } catch (e) { toast('動画を置けない：' + e.message); }
+}
+async function setPosterHere(n) {
+  const src = n.getAttribute('src');
+  if (!src) return;
+  const at = parseFloat(prompt('何秒目の場面を表紙にする？', String(Math.round((n.currentTime || 0) * 10) / 10)));
+  if (Number.isNaN(at)) return;
+  try {
+    toast('表紙を作っています…');
+    n.setAttribute('poster', await makePoster(src, at));
+    commit();
+    toast('表紙を変えた');
+  } catch (e) { toast('表紙を作れない：' + e.message); }
+}
+// 発表中の動画：いまのスライドの動画（手元と共有用の窓の両方）
+function pVideos(f) {
+  const s = f?.contentDocument?.querySelector('section.slide[data-p]');
+  return s ? [...s.querySelectorAll('video')] : [];
+}
+function pStopVideos() {
+  for (const f of [$('#pCur'), $('#pNext'), audAlive() ? P.aw.document.getElementById('f') : null]) {
+    // load() で最初に戻し、表紙（poster）を出し直す。一度も動かしていない動画は触らない（表紙が消えないように）
+    for (const v of f?.contentDocument?.querySelectorAll('video') || []) if (!v.paused || v.currentTime > 0) { v.pause(); v.load(); }
+  }
+}
+// 押した所に動画があれば再生・一時停止して true。無ければ false（次のスライドへ）
+function pToggleVideo(e) {
+  const vs = pVideos($('#pCur'));
+  if (!vs.length) return false;
+  let v = vs[0];
+  if (e) {
+    const r = $('#pCurBox').getBoundingClientRect(), k = r.width / 1280;
+    const hit = $('#pCur').contentDocument.elementFromPoint((e.clientX - r.left) / k, (e.clientY - r.top) / k);
+    v = hit?.closest?.('video');
+    if (!v) return false;
+  }
+  const i = vs.indexOf(v), play = v.paused;
+  const aud = audAlive() ? pVideos(P.aw.document.getElementById('f'))[i] : null;
+  if (aud) { aud.muted = true; aud.currentTime = v.currentTime; }
+  for (const x of [v, aud]) if (x) (play ? x.play().catch(() => {}) : x.pause());
+  pHint(play ? '再生（もう一度押すと止まる）' : '一時停止', 1500);
+  return true;
 }
 
 // ---------- 右パネル（選んだものに合わせて中身が変わる） ----------
@@ -1053,6 +1138,13 @@ function elementPanel(n) {
     out.push(sec('画像',
       field('合わせ方', seg([['cover', '切り抜く'], ['contain', '全体を見せる']], fitMode, (v) => styleChange(n, 'objectFit', v === 'cover' ? '' : v))),
       el('div', { class: 'fmt' }, el('button', { title: 'ファイルをこの画像の上にドラッグしても差し替えられる', onclick: () => pickImage(n) }, '画像を差し替え…'))));
+  } else if (n.matches('video')) {
+    const fitMode = cs.objectFit === 'cover' ? 'cover' : 'contain';
+    out.push(sec('動画',
+      field('合わせ方', seg([['contain', '全体を見せる'], ['cover', '切り抜く']], fitMode, (v) => styleChange(n, 'objectFit', v))),
+      el('div', { class: 'fmt' },
+        el('button', { title: 'いま見えている場面を、PDF・PPTX・小さい画面に出す1枚にする', onclick: () => setPosterHere(n) }, 'この場面を表紙に'),
+        el('button', { title: 'ファイルをこの動画の上にドラッグしても差し替えられる', onclick: () => pickImage(n) }, '動画を差し替え…'))));
   } else if (!n.matches('svg, br') && n.textContent.trim()) {
     const size = Math.round(parseFloat(cs.fontSize));
     const inp = el('input', { type: 'number', min: '8', max: '200', value: String(size) });
@@ -1186,13 +1278,13 @@ function shortcutsDialog() {
     ['太字 ・ 強調（文字を直している間）', '⌘B ・ ⌘I'], ['元に戻す ・ やり直し', '⌘Z ・ ⇧⌘Z'],
     ['複製', '⌘D'], ['コピー ・ 切り取り ・ 貼り付け', '⌘C ・ ⌘X ・ ⌘V'],
     ['削除', '⌫'], ['前へ ・ 後ろへ（スライドなら上・下）', '⌥↑ ・ ⌥↓'],
-    ['画像を置く', 'ドラッグ / ⌘V'], ['保存（自動でもされる）', '⌘S'],
+    ['画像・動画を置く', 'ドラッグ / ⌘V'], ['保存（自動でもされる）', '⌘S'],
     ['移動・表示'],
     ['前・次のスライド（何も選んでいないとき）', '↑ ↓'], ['スライド一覧', '⌘G'],
     ['資料の一覧（ホーム）', '⌘O'], ['このショートカット一覧', '⌘/'],
     ['発表'],
     ['このスライドから ・ 最初から', '⌘Enter ・ ⇧⌘Enter'], ['次 ・ 前', '→ Space ・ ←'],
-    ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['全画面', 'F'], ['黒い画面', 'B'], ['終わる', 'Esc'],
+    ['動画の再生・一時停止（動画を押しても同じ）', 'P'], ['発表者表示（ノート・次のスライド・時間）', 'N'], ['共有用の窓（スライドだけを別の窓に出す）', 'W'], ['全画面', 'F'], ['黒い画面', 'B'], ['終わる', 'Esc'],
   ];
   openDialog({
     title: 'ショートカット',
@@ -1429,6 +1521,7 @@ function pHint(text, ms = 3500) {
 function stopPresent() {
   if (!P.on) return;
   P.on = false;
+  pStopVideos();
   clearInterval(P.timer);
   audClose();
   $('#present').hidden = true;
@@ -1441,6 +1534,7 @@ function pShow(f, i) {
   all.forEach((s, j) => (j === i ? s.setAttribute('data-p', '') : s.removeAttribute('data-p')));
 }
 function pGo(i) {
+  pStopVideos();
   P.i = Math.max(0, Math.min(i, P.total - 1));
   $('#present').classList.remove('black');
   pShow($('#pCur'), P.i);
@@ -1487,8 +1581,9 @@ function presentKey(e) {
   } else if (k.toLowerCase() === 'f') { if (!e.metaKey && !e.ctrlKey && !e.altKey) pFull(); }
   else if (k.toLowerCase() === 'w') { if (!e.metaKey && !e.ctrlKey && !e.altKey) audOpen(); } // ⌘W（タブを閉じる）では開かない
   else if (k.toLowerCase() === 'b' || k === '.') { $('#present').classList.toggle('black'); audSync(); }
+  else if (k.toLowerCase() === 'p' || k.toLowerCase() === 'k') { if (!pToggleVideo()) pHint('このスライドに動画は無い', 1500); }
 }
-$('#pMain').addEventListener('click', () => pGo(P.i + 1));
+$('#pMain').addEventListener('click', (e) => { if (!pToggleVideo(e)) pGo(P.i + 1); });
 // 全画面は F で切り替える。全画面を Esc で抜けても、発表は続く（もう一度 Esc で終わる）
 function pFull() {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1601,7 +1696,7 @@ window.addEventListener('drop', (e) => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   if (!S.doc || !e.target.closest?.('#center')) return;
-  const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
+  const f = [...e.dataTransfer.files].find(isMedia);
   if (f) placeImage(f, S.sel && !isSlide(S.sel) ? S.sel : null);
 });
 $('#stage').addEventListener('mousedown', (e) => { if (e.target === $('#stage')) { S.focus = 'stage'; if (S.editing) endEdit(); select(null); } });
@@ -1627,7 +1722,7 @@ $('#undoBtn').onclick = undo;
 $('#redoBtn').onclick = redo;
 $('#textBtn').onclick = (e) => openMenu(e.currentTarget, insertMenu('text'));
 $('#blockBtn').onclick = (e) => openMenu(e.currentTarget, insertMenu('block'));
-$('#imageBtn').onclick = () => pickImage(S.sel?.matches?.('img') ? S.sel : null);
+$('#imageBtn').onclick = () => pickImage(S.sel?.matches?.('img, video') ? S.sel : null);
 $('#slideAddBtn').onclick = (e) => openLayoutMenu(e.currentTarget);
 $('#slideDupBtn').onclick = () => dupSlide();
 $('#slideDelBtn').onclick = () => delSlide();
