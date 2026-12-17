@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 EXPORT_CSS = """
 html, body { margin:0 !important; padding:0 !important; gap:0 !important; background:none !important; display:block !important; }
 .slide { box-shadow:none !important; margin:0 !important; }
+video::-webkit-media-controls { display:none !important; }
 """
 HIDE_CSS = """
 [data-kit-hide] * { visibility: hidden !important; }
@@ -29,6 +30,9 @@ def open_deck(deck_dir: Path, scale: float = 1):
             page.evaluate("""async () => {
                 await document.fonts.ready;
                 await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+                // 動画は表紙（poster）が出るまで待つ。読めない動画は、チェックで見つける
+                await Promise.all([...document.querySelectorAll('video')].map(v => v.readyState >= 1 || v.error ? 0 :
+                    new Promise(r => { v.addEventListener('loadedmetadata', r, { once: true }); v.addEventListener('error', r, { once: true }); setTimeout(r, 5000); })));
             }""")
             yield page
         finally:

@@ -8,7 +8,7 @@
     return `<${el.tagName.toLowerCase()}${cls}>` + (t ? `「${t.slice(0, 18)}${t.length > 18 ? '…' : ''}」` : '');
   };
   const hasText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-  const RASTER = new Set(['svg', 'canvas', 'video', 'iframe', 'table']);
+  const RASTER = new Set(['svg', 'canvas', 'iframe', 'table']);
 
   const slides = [...document.querySelectorAll('section.slide')];
   if (!slides.length) issues.push({ slide: 0, level: 'error', msg: '<section class="slide"> が1枚も無い', where: '' });
@@ -44,6 +44,12 @@
       }
       if (tag === 'img' && (!el.complete || !el.naturalWidth)) {
         push('error', `画像が見つからない: ${el.getAttribute('src')}`, el);
+      }
+      if (tag === 'video') {
+        const src = el.getAttribute('src') || '';
+        if (!src || el.error || el.networkState === 3) push('error', `動画が見つからない・読めない: ${src}`, el);
+        else if (!/\.(mp4|m4v)(\?|#|$)/i.test(src)) push('warn', 'MP4 以外の動画は、PowerPoint で再生できないことがある（MP4 にする）', el);
+        if (!el.getAttribute('poster')) push('warn', '動画に表紙（poster）が無い。PDF・PPTX で最初の場面が出ないことがある', el);
       }
       if (hasText(el) && px(cs.fontSize) < 14) {
         push('warn', `文字が小さい（${px(cs.fontSize)}px。14px 以上に）`, el);

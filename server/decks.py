@@ -116,21 +116,24 @@ def new(rel: str) -> str:
 
 
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
+VIDEO_EXT = {".mp4", ".webm", ".mov"}
 MAX_ASSET = 30 * 1024 * 1024
+MAX_VIDEO = 300 * 1024 * 1024
 BAD_NAME = re.compile(r"[^\w\-.]+")
 
 
 def save_asset(rel: str, name: str, data: bytes) -> str:
-    """画像を {資料}/assets/ に保存。同じ名前があれば -2, -3 … を付ける。返り値は deck.html に書く src。"""
+    """画像・動画を {資料}/assets/ に保存。同じ名前があれば -2, -3 … を付ける。返り値は deck.html に書く src。"""
     d = safe(rel)
     if not (d / DECK_FILE).exists():
         raise DeckError("資料が無い")
-    if not data or len(data) > MAX_ASSET:
-        raise DeckError("画像が空か、大きすぎる（30MB まで）")
     stem, ext = os.path.splitext(Path(name or "image.png").name)
     ext = ext.lower()
-    if ext not in IMAGE_EXT:
-        raise DeckError("画像は PNG・JPEG・GIF・WebP・SVG だけ")
+    if ext not in IMAGE_EXT | VIDEO_EXT:
+        raise DeckError("画像は PNG・JPEG・GIF・WebP・SVG、動画は MP4・WebM・MOV だけ")
+    video = ext in VIDEO_EXT
+    if not data or len(data) > (MAX_VIDEO if video else MAX_ASSET):
+        raise DeckError(f"{'動画' if video else '画像'}が空か、大きすぎる（{'300' if video else '30'}MB まで）")
     stem = BAD_NAME.sub("_", stem).strip("._") or "image"
     assets = d / "assets"
     assets.mkdir(exist_ok=True)
